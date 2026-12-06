@@ -2,7 +2,7 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { scan } from "./core/scan.js";
-import { walk } from "./sources/fs.js";
+import { walk, walkStats } from "./sources/fs.js";
 import { firstIntroduction, scanRepoBranches } from "./sources/git.js";
 import { safe } from "./safe.js";
 
@@ -162,5 +162,6 @@ if (isGit && !worktreeOnly) {
     console.log(`[${f.severity.toUpperCase()}] ${f.rule}  ${safe(f.path)}\n         ${safe(f.evidence)}`);
   }
   console.log(findings.length ? `\n${findings.length} finding(s).` : "No findings.");
+  if (walkStats.skipped) console.log(`${walkStats.skipped} file(s) or folder(s) could not be read and were skipped.`);
 }
 process.exit(high ? 1 : 0);
