@@ -146,6 +146,14 @@ export async function revParse(repo: string, ref: string): Promise<string | unde
   try { return (await git(repo, ["rev-parse", "--verify", "-q", ref])).trim() || undefined; } catch { return undefined; }
 }
 
+/** Paths at a ref whose text contains a fixed string. Empty when nothing matches. */
+export async function grepPaths(repo: string, ref: string, needle: string, glob: string): Promise<string[]> {
+  try {
+    const out = await git(repo, ["grep", "-l", "-z", "-F", "-e", needle, ref, "--", glob]);
+    return out.split("\0").filter(Boolean).map((p) => p.slice(ref.length + 1));
+  } catch { return []; }
+}
+
 /** Mode and blob of a path at a ref, e.g. "100755". Undefined when the path does not exist there. */
 export async function entryAt(repo: string, ref: string, path: string): Promise<{ mode: string; sha: string } | undefined> {
   try {

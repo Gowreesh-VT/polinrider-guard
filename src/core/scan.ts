@@ -6,9 +6,10 @@ import { knownBadPackage } from "./rules/bad-packages.js";
 import { decodeExec, gitignoreDropper, dropperFile } from "./rules/loaders.js";
 import { knownSignature, suspiciousEndpoint, evalNetwork, obfuscated, credentialAccess, shellDownloadExec, gitAmendPush, devcontainerHook, workflowRisk, packageScripts, injectedPrelude } from "./rules/behavior.js";
 import { mediaChecks } from "./rules/binary.js";
+import { pythonChainLoader } from "./rules/python.js";
 
 export const RULES: Rule[] = [
-  paddedPayload, initFile, packageHook, vscodeAutorun,
+  paddedPayload, initFile, packageHook, vscodeAutorun, pythonChainLoader,
   decodeExec, gitignoreDropper, dropperFile, knownBadPackage,
   knownSignature, suspiciousEndpoint, evalNetwork, obfuscated, credentialAccess, shellDownloadExec,
   gitAmendPush, devcontainerHook, workflowRisk, packageScripts, injectedPrelude, mediaChecks,

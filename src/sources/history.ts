@@ -15,6 +15,7 @@ export const HISTORY_PATTERNS: { label: string; needle: string }[] = [
   { label: "loader key", needle: "AUTH_API_KEY" },
   { label: "dropper script", needle: "temp_auto_" + "push" },
   { label: "init hook in package.json", needle: "node init &&" },
+  { label: "Python loader (blockchain wallet)", needle: "0x3b1574417524c11a7403c4b232" + "CAcBb320CceBC6" },
   { label: "folder-open autorun task", needle: "folderOpen" },
   { label: "automatic tasks enabled", needle: "allowAutomaticTasks" },
 ];

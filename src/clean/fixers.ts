@@ -11,6 +11,41 @@ const HOOK = /node\s+(\.\/)?([\w./-]*\/)?init\s*&&\s*/g;
 
 const validJson = (s: string) => { try { JSON.parse(s); return true; } catch { return false; } };
 
+/** True when a Python module holds nothing but the loader: one try/except block and an optional timeout constant. */
+export function standalonePythonLoader(text: string): boolean {
+  const code = text.split("\n").map((l) => l.replace(/\r$/, "")).filter((l) => l.trim() && !l.trim().startsWith("#"));
+  if (code.length > 80) return false;
+  let tries = 0;
+  for (const l of code.filter((x) => !/^\s/.test(x))) {
+    if (l === "try:") tries++;
+    else if (/^(?:DEFAULT_)?TIMEOUT\s*=\s*\d+$/.test(l)) continue;
+    else if (/^except(?:\s+Exception(?:\s+as\s+\w+)?)?:$/.test(l)) continue;
+    else return false;
+  }
+  return tries === 1;
+}
+
+const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
+/**
+ * Remove the plain `import <package>.<module>` lines that trigger a deleted loader module. `dir` is the folder the
+ * module lived in, so `a/b/utils` accepts `utils.m`, `b.utils.m` and `a.b.utils.m`. Any other mention is left and reported.
+ */
+export function removeLoaderImports(text: string, dir: string, mod: string): { text: string; removed: number; leftover: boolean } {
+  const segs = dir.split("/").filter(Boolean);
+  const names = segs.length ? segs.map((_, i) => `${segs.slice(i).join(".")}.${mod}`) : [mod];
+  let removed = 0;
+  const kept = text.split(/(?<=\n)/).filter((line) => {
+    const m = /^\s*import\s+([\w.]+)\s*(?:#.*)?$/.exec(line.replace(/\r?\n$/, ""));
+    if (m && names.includes(m[1]!)) { removed++; return false; }
+    return true;
+  });
+  const out = kept.join("");
+  const prefixes = segs.length ? [...new Set(segs.map((_, i) => segs.slice(i).join(".")))] : [];
+  const refs = [...names.map(escapeRe).map((n) => `\\b${n}\\b`), ...prefixes.map((p) => `from\\s+${escapeRe(p)}\\s+import\\b[^\\n]*\\b${escapeRe(mod)}\\b`)];
+  return { text: out, removed, leftover: new RegExp(refs.join("|")).test(out) };
+}
+
 /** Cut hidden code off a padded line; drop lines that are one giant blob. Everything else is kept. */
 export function cleanPadded(text: string): string {
   const out: string[] = [];
@@ -113,6 +148,8 @@ export function fixFile(rule: string, path: string, text: string): Fix {
     case "dropper-file":
 
       return { kind: "delete" };
+    case "python-chain-loader":
+      return standalonePythonLoader(text) ? { kind: "delete" } : { kind: "manual", why: "the loader is mixed into other code; remove its try block by hand" };
     case "padded-payload":
       return b === "init" ? { kind: "delete" } : verify({ kind: "edit", text: cleanPadded(text) });
     case "package-hook":

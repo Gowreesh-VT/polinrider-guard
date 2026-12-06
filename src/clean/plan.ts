@@ -1,6 +1,6 @@
-import { entryAt, readBlobs, revParse, scanRepoBranches } from "../sources/git.js";
+import { entryAt, grepPaths, readBlobs, revParse, scanRepoBranches } from "../sources/git.js";
 import { posix } from "node:path";
-import { fixFile } from "./fixers.js";
+import { fixFile, removeLoaderImports } from "./fixers.js";
 import { scanFile } from "../core/scan.js";
 
 export interface Change {
@@ -16,7 +16,7 @@ export interface Manual { path: string; rule: string; why: string }
 export interface BranchPlan { repo: string; branch: string; tip: string; changes: Change[]; manual: Manual[] }
 
 // delete wins; otherwise edits are applied in this order
-const ORDER = ["init-file", "fake-binary", "dropper-file", "vscode-autorun", "padded-payload", "package-hook", "package-scripts", "gitignore-config-bat", "env-loader", "decode-exec", "known-bad-package", "known-signature", "media-trailing-code"];
+const ORDER = ["python-chain-loader", "init-file","fake-binary", "dropper-file", "vscode-autorun", "padded-payload", "package-hook", "package-scripts", "gitignore-config-bat", "env-loader", "decode-exec", "known-bad-package", "known-signature", "media-trailing-code"];
 
 const rank = (r: string) => (ORDER.includes(r) ? ORDER.indexOf(r) : 99);
 
@@ -78,6 +78,20 @@ export async function planRepo(repo: string, mirror: string): Promise<BranchPlan
       const mode = ent?.mode ?? "100644";
       if (deleted) deletes.set(p, { path: p, kind: "delete", rules: used, before: original.length, after: 0, mode });
       else if (edited && text !== original) edits.push({ path: p, kind: "edit", rules: used, before: original.length, after: text.length, mode, text });
+    }
+    // a deleted Python loader is triggered by `import <package>.<module>` lines elsewhere; take those out too
+    for (const [p, d] of [...deletes]) {
+      if (!d.rules.includes("python-chain-loader")) continue;
+      const mod = posix.basename(p, ".py"), dir = posix.dirname(p) === "." ? "" : posix.dirname(p);
+      for (const imp of await grepPaths(mirror, `refs/heads/${branch}`, mod, "*.py")) {
+        if (imp === p || deletes.has(imp)) continue;
+        const ent = await entryAt(mirror, `refs/heads/${branch}`, imp);
+        if (!ent) continue;
+        const text = ((await readBlobs(mirror, [ent.sha])).get(ent.sha) ?? Buffer.alloc(0)).toString("utf8");
+        const r = removeLoaderImports(text, dir, mod);
+        if (r.removed) edits.push({ path: imp, kind: "edit", rules: ["python-chain-loader"], before: text.length, after: r.text.length, mode: ent.mode, text: r.text });
+        if (r.leftover) plan.manual.push({ path: imp, rule: "python-chain-loader", why: `still refers to the removed ${mod} module; review it` });
+      }
     }
     plan.changes = [...deletes.values(), ...edits].sort((a, b) => a.path.localeCompare(b.path));
     if (plan.changes.length || plan.manual.length) plans.push(plan);
