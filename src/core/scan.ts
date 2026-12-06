@@ -22,7 +22,12 @@ export const VENDOR_RULES: Rule[] = [knownSignature];
 const FIXTURE_DIR = /(^|\/)(tests?|__tests__|spec|fixtures?|examples?|samples?|docs?)\//i;
 const CAPPED = new Set(["package-scripts", "shell-download-exec", "credential-access", "git-amend-force-push", "eval-network", "obfuscated"]);
 
+// Code that editors, AI tools and browsers download for themselves (plugins, extensions, caches) is not the user's
+// project. It legitimately decodes, fetches and evals, so only exact malware signatures count there.
+const TOOL_DIR = /(^|\/)(\.codex|\.gemini|\.cursor|\.windsurf|\.antigravity|\.claude\/plugins|\.vscode(-server|-insiders)?\/extensions)\/|\/Extensions\/[a-p]{32}\//;
+
 export function scanFile(file: ScanFile, rules: Rule[] = RULES): Finding[] {
+  if (rules === RULES && TOOL_DIR.test(file.path)) rules = VENDOR_RULES;
   const found = rules.flatMap((r) => r.check(file));
   if (!FIXTURE_DIR.test(file.path)) return found;
   return found.map((f) => (CAPPED.has(f.rule) && f.severity !== "low" ? { ...f, severity: "low" as const, evidence: `${f.evidence} (in a test/example folder)` } : f));
