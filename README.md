@@ -84,6 +84,8 @@ Then `npm link` (or run `node dist/cli.js` instead of `polinrider-guard`).
 | `clean --apply` | Commits the fixes | **Yes** |
 | `clean --undo` | Shows what it would revert (dry run) | No |
 | `clean --undo --apply` | Reverts earlier cleanups | **Yes** |
+| `node-reset` | Lists project `node_modules` folders (add `--node` to include Node.js installs); dry run | No |
+| `node-reset --apply` | Deletes them, after you type `DELETE` | **Yes, for good** |
 
 ### Scan
 
@@ -138,6 +140,20 @@ Dry run: nothing was changed. Run again with --apply to commit these fixes.
 - Repos you cannot write to are reported, not touched.
 - Each commit is recorded in a local journal, so `clean --undo` can revert it as a new commit. This works only while
   the cleanup is still the branch tip, so later work is never lost.
+
+### Start fresh: node_modules and Node.js
+
+The malware runs through `node`, and it can sit in `node_modules`. On an infected computer you may want both gone.
+`node-reset` is a dry run until you add `--apply`, and `--apply` asks you to type `DELETE` (or pass `--yes`).
+
+- **`node_modules`:** only real project folders (a `node_modules` next to a `package.json`) under your project folders,
+  or under the folders you give with `--path`. It never touches `node_modules` inside apps, editor extensions, caches or
+  tool folders, because deleting those breaks the programs. `npm install` brings back the ones it deleted.
+- **`--node`:** also lists Node.js. User-owned folders (nvm, fnm, Volta, the npm cache and global packages) are deleted
+  with `--apply`. Installs that need an uninstaller or administrator rights (Homebrew, the macOS or Windows installer,
+  apt) are printed as commands for you to run yourself.
+- **After deleting Node.js,** this tool will not run until Node is reinstalled, and every command installed with npm
+  is gone. Deleted folders cannot be restored.
 
 ## 💻 What the computer check looks at
 

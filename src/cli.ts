@@ -39,6 +39,35 @@ if (cmd === "host") {
   process.exit(res.verdict === "likely-infected" ? 1 : 0);
 }
 
+if (cmd === "node-reset") {
+  const { realSys } = await import("./host/sys.js");
+  const { defaultRoots } = await import("./host/checks.js");
+  const nr = await import("./nodereset.js");
+  const sys = realSys(opt("home")[0]);
+  const apply = args.includes("--apply"), includeNode = args.includes("--node");
+  const roots = opt("path").length ? opt("path") : defaultRoots(sys);
+  console.error("Searching for node_modules folders...");
+  const { found, unreadable } = await nr.findNodeModules(roots);
+  const installs = includeNode ? await nr.findNodeInstalls(sys) : [];
+  console.log(nr.formatPlan({ found, unreadable, installs, home: sys.home, includeNode }, apply));
+  if (!apply) process.exit(0);
+  if (!found.length && !installs.some((i) => i.removable.length)) process.exit(0);
+  if (!args.includes("--yes")) {
+    if (!process.stdin.isTTY) { console.error("\n--apply deletes files for good. Run it in a terminal to confirm, or add --yes."); process.exit(2); }
+    const { createInterface } = await import("node:readline/promises");
+    const rl = createInterface({ input: process.stdin, output: process.stderr });
+    const answer = await rl.question("\nType DELETE to continue: ");
+    rl.close();
+    if (answer.trim() !== "DELETE") { console.error("Cancelled; nothing was deleted."); process.exit(1); }
+  }
+  const a = await nr.removeDirs(found);
+  const b = includeNode ? await nr.removeInstalls(installs, sys.home) : { removed: [], failed: [] };
+  const freed = a.removed.reduce((n, f) => n + f.bytes, 0);
+  console.log(`\nDeleted ${a.removed.length} node_modules folder(s), ${nr.human(freed)} freed.${b.removed.length ? ` Deleted ${b.removed.length} Node.js folder(s).` : ""}`);
+  for (const f of [...a.failed, ...b.failed]) console.log(`  could not delete ${f.path}: ${f.error}`);
+  process.exit(a.failed.length + b.failed.length ? 1 : 0);
+}
+
 if (cmd === "clean" && args.includes("--undo")) {
   const { readJournal, undoEntries, formatUndo } = await import("./clean/undo.js");
   const { GitHub } = await import("./github/client.js");
@@ -136,7 +165,7 @@ const worktreeOnly = args.includes("--worktree");
 const target = args.slice(1).find((a) => !a.startsWith("--")) ?? ".";
 
 if (cmd !== "scan") {
-  console.log("usage: polinrider-guard scan <directory-or-repo> [--worktree]\n       polinrider-guard report [--account LOGIN | --all-accounts] [--user NAME] [--repo owner/name] [--host]\n       polinrider-guard doctor                      check setup (git, gh, sign-in) and say what to fix\n       polinrider-guard host [--path DIR ...]\n       polinrider-guard clean [--account LOGIN | --all-accounts] [--repo owner/name] [--apply]\n       polinrider-guard clean --undo [--repo owner/name] [--apply]   revert earlier cleanups (dry run without --apply)\n" +
+  console.log("usage: polinrider-guard scan <directory-or-repo> [--worktree]\n       polinrider-guard report [--account LOGIN | --all-accounts] [--user NAME] [--repo owner/name] [--host]\n       polinrider-guard doctor                      check setup (git, gh, sign-in) and say what to fix\n       polinrider-guard host [--path DIR ...]\n       polinrider-guard node-reset [--path DIR ...] [--node] [--apply]   delete project node_modules (and Node.js with --node); dry run without --apply\n       polinrider-guard clean [--account LOGIN | --all-accounts] [--repo owner/name] [--apply]\n       polinrider-guard clean --undo [--repo owner/name] [--apply]   revert earlier cleanups (dry run without --apply)\n" +
     "  git repos are scanned across every branch (and history lookup); --worktree scans files only");
   process.exit(cmd ? 2 : 0);
 }
