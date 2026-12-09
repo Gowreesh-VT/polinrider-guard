@@ -8,13 +8,15 @@ Every finding has a rule name, a severity and the evidence (file, line shape, br
 | Rule | Looks for | Severity |
 |---|---|---|
 | `padded-payload` | Code placed after 80+ spaces on a line (hiding it off-screen), or ~30 KB lines in config files | high |
-| `init-file` | A hidden `init` file that a script runs with `node init` | high |
-| `package-hook` | `node init &&` or similar loader in package.json lifecycle scripts | high |
+| `init-file` | A hidden `init` (or `service`) file that a script runs with `node init` / `node service` | high |
+| `package-hook` | `node init &&` or `node service &&` (or similar loader) in package.json scripts | high |
 | `package-scripts` | Loader-shaped lifecycle scripts (high); unknown lifecycle scripts, review/dep-from-URL (low) | high / low |
 | `vscode-autorun` | `.vscode/tasks.json` task that runs when the folder opens, or `task.allowAutomaticTasks` | high |
 | `decode-exec` / `env-loader` | Base64 or environment-variable decoded and passed to `eval`/`Function`/`exec` (`atob(process.env.AUTH_API_KEY)` style) | high |
 | `env-loader-key` | The loader's key set in a `.env` file | high |
-| `python-chain-loader` | The Python variant: a `.py` module that reads a blockchain transaction, decodes its input and runs it with `node` (or contains the known wallet address). Cleaned by deleting a module that holds only the loader and the `import <package>.<module>` line that triggers it; other uses are left for a human | high |
+| `python-chain-loader` | The Python variant: a `.py` module that reads a blockchain transaction (Ethereum, Tron, Aptos, Etherscan or BscScan APIs), decodes its input and runs it with `node` (or contains the known wallet address). Cleaned by deleting a module that holds only the loader and the `import <package>.<module>` line that triggers it; other uses are left for a human | high |
+| `chain-loader` | A JavaScript/TypeScript file that reads from a blockchain API (Ethereum, Tron, Aptos, Etherscan, BscScan), including names hidden as base64, and also runs code (`eval`, `new Function`, `vm`) in the same file. Reported for a person to review; not edited automatically | high |
+| `gradle-loader` | A `build.gradle(.kts)` / `settings.gradle(.kts)` task that starts node in the background (`nohup node`, `Start-Process node`), and the build step that waits for it. Reported for a person to review; not edited automatically | high |
 | `gitignore-config-bat` | `config.bat` or the dropper script name hidden in `.gitignore` | medium |
 | `dropper-file` | Known dropper filenames present in the tree | high |
 | `fake-binary` | A "font" or media file (.woff2, .ttf, .orc ...) that is really script text | high |

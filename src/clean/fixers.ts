@@ -7,7 +7,7 @@ export type Fix =
   | { kind: "manual"; why: string };
 
 const FONT = /\.(woff2?|ttf|otf|orc)$/i;
-const HOOK = /node\s+(\.\/)?([\w./-]*\/)?init\s*&&\s*/g;
+const HOOK = /node\s+(\.\/)?([\w./-]*\/)?(?:init|service)\s*&&\s*/g;
 
 const validJson = (s: string) => { try { JSON.parse(s); return true; } catch { return false; } };
 
@@ -151,7 +151,7 @@ export function fixFile(rule: string, path: string, text: string): Fix {
     case "python-chain-loader":
       return standalonePythonLoader(text) ? { kind: "delete" } : { kind: "manual", why: "the loader is mixed into other code; remove its try block by hand" };
     case "padded-payload":
-      return b === "init" ? { kind: "delete" } : verify({ kind: "edit", text: cleanPadded(text) });
+      return b === "init" || b === "service" ? { kind: "delete" } : verify({ kind: "edit", text: cleanPadded(text) });
     case "package-hook":
       return verify({ kind: "edit", text: text.replace(HOOK, "") });
     case "env-loader-key": {

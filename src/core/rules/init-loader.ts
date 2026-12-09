@@ -1,23 +1,24 @@
 import type { Rule } from "../types.js";
 import { asText, base, snippet } from "../text.js";
 
-/** Hidden extensionless `init` payload and the package.json hook that runs it. */
+/** Hidden extensionless `init` (or `service`) payload and the package.json hook that runs it. */
 export const initFile: Rule = {
   id: "init-file",
   severity: "high",
   check(file) {
-    if (base(file.path) !== "init") return [];
+    const name = base(file.path);
+    if (name !== "init" && name !== "service") return [];
     const text = asText(file);
     if (!text || text.length < 3000) return [];
     const longest = Math.max(...text.split("\n").map((l) => l.length));
     return longest > 3000
       ? [{ rule: this.id, severity: this.severity, path: file.path,
-           evidence: `extensionless init file with a ${longest}-char line` }]
+           evidence: `extensionless ${name} file with a ${longest}-char line` }]
       : [];
   },
 };
 
-const HOOK = /node\s+(\.\/)?([\w./-]*\/)?init\s*&&/;
+const HOOK = /node\s+(\.\/)?([\w./-]*\/)?(?:init|service)\s*&&/;
 const LIFECYCLE = ["preinstall", "install", "postinstall", "prepare", "prepublish"];
 
 export const packageHook: Rule = {

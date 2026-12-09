@@ -7,9 +7,11 @@ import { decodeExec, gitignoreDropper, dropperFile } from "./rules/loaders.js";
 import { knownSignature, suspiciousEndpoint, evalNetwork, obfuscated, credentialAccess, shellDownloadExec, gitAmendPush, devcontainerHook, workflowRisk, packageScripts, injectedPrelude } from "./rules/behavior.js";
 import { mediaChecks } from "./rules/binary.js";
 import { pythonChainLoader } from "./rules/python.js";
+import { gradleLoader } from "./rules/gradle.js";
+import { chainLoader } from "./rules/chain.js";
 
 export const RULES: Rule[] = [
-  paddedPayload, initFile, packageHook, vscodeAutorun, pythonChainLoader,
+  paddedPayload, initFile, packageHook, vscodeAutorun, pythonChainLoader, gradleLoader, chainLoader,
   decodeExec, gitignoreDropper, dropperFile, knownBadPackage,
   knownSignature, suspiciousEndpoint, evalNetwork, obfuscated, credentialAccess, shellDownloadExec,
   gitAmendPush, devcontainerHook, workflowRisk, packageScripts, injectedPrelude, mediaChecks,

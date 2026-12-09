@@ -3,7 +3,8 @@ import { asText } from "../text.js";
 
 // Written in pieces so this repository does not flag its own source.
 const WALLET = "0x3b1574417524c11a7403c4b232" + "CAcBb320CceBC6";
-const CHAIN_READ = /eth_getTransactionByHash|getAddressTransactions|api\.ethplorer\.io/;
+// other chains the same loader has been seen reading from; each name is split so this file does not match itself
+const CHAIN_READ = new RegExp(["eth_getTransaction" + "ByHash", "getAddress" + "Transactions", "api\\.eth" + "plorer\\.io", "api\\.tron" + "grid", "apto" + "slabs", "ether" + "scan\\.io/api", "bsc" + "scan\\.com/api"].join("|"));
 const DECODE_INPUT = /bytes\.fromhex|binascii\.unhexlify|codecs\.decode\([^)]*hex/;
 // `subprocess.run(["node", ...])`, the same through an import alias (`_sp.run`), `Popen([...])` or `os.system("node ...")`
 const RUN_NODE = /\b\w+\.(?:run|Popen|call|check_call|check_output)\s*\(\s*\[?\s*["']node["']|\bPopen\s*\(\s*\[?\s*["']node["']|\bos\.(?:system|popen)\s*\(\s*f?["']\s*node\b/;

@@ -14,7 +14,7 @@ const MARKERS = new RegExp([
   "var z = '-" + "2914-2'", "eval\\(proxyInfo\\)", "temp_auto_" + "push",
   // April 2026 variant
   "function M" + "Dy\\(f\\)", "2\\[gWfGj;<:" + "-93Z\\^C", "m6:tTh\\^D" + "\\)cBz\\?NM\\]",
-  "260120\\.vercel\\.app", "default-configuration\\.vercel\\.app", "vscode-settings-(?:bootstrap|config)\\.vercel\\.app",
+  "260120\\.vercel\\.app", "default-configuration\\.vercel\\.app", "vscode-(?:settings-(?:bootstrap|config)|bootstrapper|load-config)\\.vercel\\.app",
 ].join("|"));
 
 // Hosts the malware used, but that also have legitimate uses (file upload, crypto apps): informational.
