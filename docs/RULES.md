@@ -38,7 +38,8 @@ are only checked for exact signatures.
 
 `git log -S` over all refs for known markers finds malware that was added and later removed. A trace in old commits
 whose current files are clean is reported as history only: the repo is clean now, but anything that ran from it may
-have been exposed. Disable with `--no-history`.
+have been exposed. `folderOpen`, `allowAutomaticTasks` and `AUTH_API_KEY` also appear in normal projects, so they are
+listed only when a more specific marker is in the same repo's history. Disable with `--no-history`.
 
 ## Computer checks (`polinrider-guard host`)
 
