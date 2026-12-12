@@ -112,6 +112,19 @@ describe("history", () => {
     expect(h.first.subject).toBe("infected");
     expect(h.last.subject).toBe("cleanup");
   });
+  it("ignores strings normal projects use unless a specific marker is also there", async () => {
+    const r = mkdtempSync(path.join(tmpdir(), "pgh3-"));
+    const g = (...a: string[]) => execFileSync("git", ["-C", r, "-c", "user.name=Dev", "-c", "user.email=d@e.x", ...a]);
+    execFileSync("git", ["init", "-q", "-b", "main", r]);
+    writeFileSync(path.join(r, "settings.json"), '{"task.allowAutomaticTasks": "off"}\n');
+    writeFileSync(path.join(r, "env.example"), "AUTH_API_KEY=\n");
+    g("add", "-A"); g("commit", "-q", "-m", "normal settings");
+    expect(await scanHistory(r)).toEqual([]);
+    writeFileSync(path.join(r, "package.json"), '{"scripts":{"dev":"node init && next dev"}}\n');
+    g("add", "-A"); g("commit", "-q", "-m", "infected");
+    const needles = (await scanHistory(r)).map((h) => h.needle);
+    expect(needles).toEqual(expect.arrayContaining(["node init &&", "allowAutomaticTasks", "AUTH_API_KEY"]));
+  });
   it("returns nothing for a repo that was never infected", async () => {
     const r = mkdtempSync(path.join(tmpdir(), "pgh2-"));
     execFileSync("git", ["init", "-q", "-b", "main", r]);
