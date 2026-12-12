@@ -37,12 +37,13 @@ beforeAll(() => {
 describe("findNodeModules", () => {
   it("finds only project node_modules, once, without descending into them", async () => {
     const { found } = await findNodeModules([root]);
-    expect(found.map((f) => path.relative(root, f.path)).sort()).toEqual(["proj1/node_modules", "work/deep/proj3/node_modules"]);
+    expect(found.map((f) => path.relative(root, f.path)).sort()).toEqual(
+      [path.join("proj1", "node_modules"), path.join("work", "deep", "proj3", "node_modules")]);
   });
   it("reports sizes and does not list the same folder twice when roots overlap", async () => {
     const { found } = await findNodeModules([root, path.join(root, "work")]);
     expect(found).toHaveLength(2);
-    expect(found.find((f) => f.path.endsWith("proj3/node_modules"))!.bytes).toBeGreaterThanOrEqual(5000);
+    expect(found.find((f) => f.path.endsWith(path.join("proj3", "node_modules")))!.bytes).toBeGreaterThanOrEqual(5000);
   });
 });
 
